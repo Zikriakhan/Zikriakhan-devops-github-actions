@@ -1,5 +1,5 @@
-
-name: Deploy Node.js Applications to AWS
+```yaml
+name: Deploy Node.js Application to AWS
 
 on:
   push:
@@ -22,8 +22,18 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ubuntu
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script_stop: true
           script: |
             cd ~/devops-github-actions-
+
             git pull origin main
+
             npm install
+
             pm2 restart simple-node-app || pm2 start server.js --name simple-node-app
+
+            pm2 save
+
+            echo "Deployment completed successfully!"
+```
