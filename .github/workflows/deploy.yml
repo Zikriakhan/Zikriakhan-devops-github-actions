@@ -1,4 +1,4 @@
-```yaml
+
 name: Deploy Node.js Application to AWS
 
 on:
@@ -26,14 +26,8 @@ jobs:
           script_stop: true
           script: |
             cd ~/devops-github-actions-
-
             git pull origin main
-
             npm install
-
             pm2 restart simple-node-app || pm2 start server.js --name simple-node-app
-
             pm2 save
-
             echo "Deployment completed successfully!"
-```
