@@ -1,0 +1,35 @@
+
+  name: Deploy NodeJS Application to AWS Ubuntu
+
+  on:
+    push:
+      branches:
+        - main
+
+  jobs:
+    deploy:
+      runs-on: ubuntu-latest
+
+      steps:
+        - name: Checkout Code
+          uses: actions/checkout@v4
+
+        - name: Deploy Via SSH
+          uses: appleboy/ssh-action@v1.0.3
+          with:
+            host: ${{ secrets.SSH_HOST }}
+            username: ubuntu
+            key: ${{ secrets.SSH_KEY }}
+            script: |
+              echo "Connected to Ubuntu Server"
+
+              cd /home/ubuntu/devops-github-actions-
+
+              echo "Pulling latest code"
+              git pull origin main
+
+              echo "Building Docker containers"
+              docker compose up -d --build
+
+              echo "Deployment completed"
+              docker ps
