@@ -1,5 +1,5 @@
 
-name: Deploy Node.js Application toa AWS
+name: Deploy Node.js Application to AWS
 
 on:
   push:
