@@ -8,5 +8,5 @@ app.get("/", (req, res) => {
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server is running run of it  on port ${PORT}`);
+    console.log(`Server is running run of it  on port updata the code of it just test of it  ${PORT}`);
 });
