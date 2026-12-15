@@ -13,21 +13,72 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Step 1: Checkout GitHub Repository
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Deploy to AWS Server
+      # Step 2: Copy Application Files to AWS EC2
+      - name: Copy Application to AWS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ubuntu
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "Dockerfile,package.json,package-lock.json,server.js,.dockerignore"
+          target: "/home/ubuntu/Zikriakhan-devops-github-actions"
+          overwrite: true
+
+      # Step 3: Build and Deploy Docker Container
+      - name: Build and Deploy Docker Container
         uses: appleboy/ssh-action@v1.2.2
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ubuntu
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: 22
-          script_stop: true
           script: |
-            cd ~/devops-github-actions-
-            git pull origin main
-            npm install
-            pm2 restart simple-node-app || pm2 start server.js --name simple-node-app
-            pm2 save
+            set -e
+
+            cd /home/ubuntu/Zikriakhan-devops-github-actions
+
+            echo "Stopping old application..."
+
+            # Install fuser if not available
+            if ! command -v fuser >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y psmisc
+            fi
+
+            # Remove old process using port 3000
+            sudo fuser -k 3000/tcp || true
+
+            echo "Removing old Docker container..."
+
+            # Remove existing container
+            docker rm -f my-api 2>/dev/null || true
+
+            echo "Building latest Docker image..."
+
+            # Build fresh Docker image
+            docker build --no-cache -t my-api:latest .
+
+            echo "Starting updated application..."
+
+            # Run updated container
+            docker run -d \
+              --name my-api \
+              -p 3000:3000 \
+              --restart unless-stopped \
+              my-api:latest
+
+            echo "Checking deployment..."
+
+            # Wait for application startup
+            sleep 5
+
+            # Display running containers
+            docker ps
+
+            # Verify API response
+            curl --fail http://localhost:3000/
+
             echo "Deployment completed successfully!"
