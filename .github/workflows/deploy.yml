@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 jobs:
@@ -13,11 +12,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Checkout GitHub Repository
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # Step 2: Copy Application Files to AWS EC2
       - name: Copy Application to AWS
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -28,57 +25,55 @@ jobs:
           target: "/home/ubuntu/Zikriakhan-devops-github-actions"
           overwrite: true
 
-      # Step 3: Build and Deploy Docker Container
-      - name: Build and Deploy Docker Container
+      - name: Deploy Docker Application
         uses: appleboy/ssh-action@v1.2.2
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ubuntu
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            set -e
+            set -eu
 
             cd /home/ubuntu/Zikriakhan-devops-github-actions
 
-            echo "Stopping old application..."
-
-            # Install fuser if not available
-            if ! command -v fuser >/dev/null 2>&1; then
-              sudo apt-get update
-              sudo apt-get install -y psmisc
-            fi
-
-            # Remove old process using port 3000
-            sudo fuser -k 3000/tcp || true
-
-            echo "Removing old Docker container..."
-
-            # Remove existing container
+            echo "1. Stopping old Docker container..."
             docker rm -f my-api 2>/dev/null || true
 
-            echo "Building latest Docker image..."
+            echo "2. Stopping old Node.js process..."
+            sudo fuser -k -TERM 3000/tcp || true
 
-            # Build fresh Docker image
+            echo "3. Waiting for port 3000 to become free..."
+            for i in $(seq 1 15); do
+              if ! sudo ss -ltnp | grep -q ':3000 '; then
+                break
+              fi
+              sleep 1
+            done
+
+            if sudo ss -ltnp | grep -q ':3000 '; then
+              echo "ERROR: Port 3000 is still occupied."
+              sudo ss -ltnp | grep ':3000 '
+              exit 1
+            fi
+
+            echo "4. Building updated Docker image..."
             docker build --no-cache -t my-api:latest .
 
-            echo "Starting updated application..."
-
-            # Run updated container
+            echo "5. Starting new Docker container..."
             docker run -d \
               --name my-api \
               -p 3000:3000 \
               --restart unless-stopped \
               my-api:latest
 
-            echo "Checking deployment..."
-
-            # Wait for application startup
+            echo "6. Waiting for application..."
             sleep 5
 
-            # Display running containers
-            docker ps
+            echo "7. Checking container..."
+            docker ps --filter name=my-api
 
-            # Verify API response
+            echo "8. Testing API..."
             curl --fail http://localhost:3000/
 
-            echo "Deployment completed successfully!"
+            echo ""
+            echo "DEPLOYMENT SUCCESSFUL!"
