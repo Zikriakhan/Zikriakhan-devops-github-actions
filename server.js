@@ -4,7 +4,7 @@ const app = express();
 const PORT = 3000;
 
 app.get("/", (req, res) => {
-    res.send("Hello! zikria @ Docker API is working on AWS Ubuntu.  updata the code of it just test of it");
+    res.send("Hello! zikria @ Docker API ");
 });
 
 app.listen(PORT, "0.0.0.0", () => {
